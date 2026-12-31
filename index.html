@@ -1015,7 +1015,7 @@ const zip=fs=>{const out=[],dir=[];let o=0,ds=0;for(const[name,d]of fs){const nm
  return new Blob([...out,...dir,asc('PK\x05\x06'),le(4,0),le(2,fs.length),le(2,fs.length),le(4,ds),le(4,o),le(2,0)])};
 
 /* formatos: clave, nombre, para qué sirve, extensión, acepta fondo transparente */
-const FMT={anim:[['gif','GIF','Animado. Se abre en todos lados.','gif',0],['webp','WebP','Animado, liviano y con más colores.','webp',1],['apng','PNG animado','La mejor calidad. Se ve bien en navegadores.','png',1],['zpng','Cuadros PNG','Una imagen por cuadro, en un ZIP.','zip',1],['zjpg','Cuadros JPG','Una imagen por cuadro, en un ZIP.','zip',0],['hoja','Hoja de cuadros','Todos los cuadros en una sola imagen PNG.','png',1]],
+const FMT={anim:[['gif','GIF','Animado. Se abre en todos lados.','gif',0],['webp','WebP','Animado, liviano y con más colores.','webp',1],['apng','PNG animado','La mejor calidad. Se ve bien en navegadores.','png',1],['zpng','Cuadros PNG','Una imagen por cuadro, en un ZIP.','zip',1],['zjpg','Cuadros JPG','Una imagen por cuadro, en un ZIP.','zip',0],['hoja','Hoja de cuadros','Todos los cuadros en una sola imagen PNG.','png',1],['huesos','Datos para videojuegos','Las partes en PNG, los huesos y todas las animaciones, en un ZIP.','zip',0]],
  dib:[['png','PNG','Calidad completa.','png',1],['jpg','JPG','Liviano, para mandar o subir.','jpg',0],['webp','WebP','Muy liviano, para la web.','webp',1]]};
 const MED=[[480,300,'Chico'],[800,500,'Mediano'],[1280,800,'Grande'],[1600,1000,'Tamaño de la hoja'],[1920,1200,'Muy grande'],[3200,2000,'Para imprimir'],[1080,1080,'Cuadrado'],[1920,1080,'Pantalla Full HD'],[1080,1920,'Vertical de celular']];
 let dl,sinWebp=false,exporta=false;blob(cv(1,1),'image/webp').catch(()=>sinWebp=true);
@@ -1027,9 +1027,9 @@ const nota=()=>{const e=eleg(),f=FMT[tipo()].find(f=>f[0]==e.f),n=cuadros().leng
  else if(e.f=='hoja'&&(c*e.w>8192||r*e.h>8192||c*e.w*r*e.h>16e6))mal=`La hoja completa quedaría de ${c*e.w} × ${r*e.h}. Elegí un tamaño más chico por cuadro.`;
  else if(vacios()==frames.length&&!hayFondo())mal=varias()?'No hay nada para descargar en las capas visibles.':'Todavía no hay nada dibujado para descargar.';
  else if(dl===null)mal='Esta vista no permite guardar archivos. Abrí el taller en el navegador, desde claude.ai.';
- else t=!anima()?`Imagen de ${e.w} × ${e.h} píxeles.`:e.f=='hoja'?`${n} cuadros en ${c} columnas. Imagen total: ${c*e.w} × ${r*e.h} píxeles.`:`${n==1?'1 cuadro':n+' cuadros'} de ${e.w} × ${e.h} píxeles`+(f[3]=='zip'?'.':`, a ${fps} por segundo.`);
+ else t=!anima()?`Imagen de ${e.w} × ${e.h} píxeles.`:e.f=='huesos'?`${anis().length==1?'1 animación':anis().length+' animaciones'} y las partes sueltas, con la hoja a ${round(1600*min(e.w/W,e.h/H))} × ${round(1000*min(e.w/W,e.h/H))} píxeles. Sirve para Spine y para tu propio código.`:e.f=='hoja'?`${n} cuadros en ${c} columnas. Imagen total: ${c*e.w} × ${r*e.h} píxeles.`:`${n==1?'1 cuadro':n+' cuadros'} de ${e.w} × ${e.h} píxeles`+(f[3]=='zip'?'.':`, a ${fps} por segundo.`);
  $('xNota').textContent=mal||t;$('xNota').classList.toggle('mal',!!mal);$('xOk').disabled=!!mal||exporta};
-const panel=()=>{const e=eleg(),l=FMT[tipo()].filter(f=>f[0]!='webp'||!sinWebp);if(!l.some(f=>f[0]==e.f))e.f=l[0][0];
+const panel=()=>{const e=eleg(),l=FMT[tipo()].filter(f=>(f[0]!='webp'||!sinWebp)&&(f[0]!='huesos'||ex.hu));if(!l.some(f=>f[0]==e.f))e.f=l[0][0];
  $('xTit').textContent=anima()?'Descargar animación':'Descargar dibujo';$('xFmt').innerHTML=l.map(f=>`<button type="button" data-f="${f[0]}" aria-pressed="${f[0]==e.f}"><b>${f[1]}</b><small>${f[2]}</small></button>`).join('');
  const m=MED.filter(m=>max(m[0],m[1])<=tope());$('xMed').innerHTML=m.map(m=>`<option value="${m[0]}x${m[1]}">${m[2]}: ${m[0]} × ${m[1]}</option>`).join('')+'<option value="">Otra medida</option>';$('xMed').value=m.some(m=>m[0]==e.w&&m[1]==e.h)?e.w+'x'+e.h:'';
  $('xW').value=e.w;$('xH').value=e.h;$('xProp').checked=abs(e.w/e.h-1.6)<.02;$('xW').max=$('xH').max=tope();const f=l.find(f=>f[0]==e.f);$('xClaro').checked=!!e.t;$('xClaroL').hidden=!f[4];$('xVaciosL').hidden=!anima()||!vacios()||vacios()==frames.length;nota()};
@@ -1042,11 +1042,11 @@ $('xClaro').onchange=e=>{eleg().t=e.target.checked;put('meta',meta)};$('xVacios'
 $('exp').addEventListener('cancel',e=>exporta&&e.preventDefault());
 const crear=async(e,fr,paso)=>{const{w,h}=e,f=FMT[tipo()].find(f=>f[0]==e.f),cl=!!(f[4]&&e.t),q=i=>pinta(fr[i],w,h,cl),n=fr.length;
  if(!anima())return blob(q(0),{png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[e.f],e.f=='png'?undefined:.93);
- if(e.f=='gif')return gif(n,q,w,h,round(100/fps),paso);if(e.f=='webp')return webp(n,q,w,h,fps,cl,paso);if(e.f=='apng')return apng(n,q,w,h,fps,paso);
+ if(e.f=='huesos')return armaDatos(w,h,paso);if(e.f=='gif')return gif(n,q,w,h,round(100/fps),paso);if(e.f=='webp')return webp(n,q,w,h,fps,cl,paso);if(e.f=='apng')return apng(n,q,w,h,fps,paso);
  if(e.f=='hoja'){const[c,r]=grilla(n),o=cv(c*w,r*h),x=o.getContext('2d');for(let i=0;i<n;i++){x.drawImage(q(i),i%c*w,(i/c|0)*h);paso(i/n);await respiro()}return blob(o,'image/png')}
  const j=e.f=='zjpg',fs=[];for(let i=0;i<n;i++){fs.push(['cuadro-'+String(i+1).padStart(2,'0')+(j?'.jpg':'.png'),await bytes(await blob(q(i),j?'image/jpeg':'image/png',j?.93:undefined))]);paso(i/n);await respiro()}return zip(fs)};
 on('xOk',async()=>{if(exporta||!dl)return;exporta=true;const e={...eleg()},b=$('xOk'),cierra=[...$('exp').querySelectorAll('button,input,select')];cierra.forEach(x=>x.disabled=true);b.textContent='Preparando…';let fin='';
- try{const d=await crear(e,cuadros(),p=>b.textContent=`Preparando ${round(p*100)}%`),f=FMT[tipo()].find(f=>f[0]==e.f);b.textContent='Confirmá la descarga';await dl.save({filename:`${plano(ex.n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'dibujo'}${e.f=='hoja'?'-hoja':''}-${e.w}x${e.h}.${f[3]}`,data:d})}
+ try{const d=await crear(e,cuadros(),p=>b.textContent=`Preparando ${round(p*100)}%`),f=FMT[tipo()].find(f=>f[0]==e.f);b.textContent='Confirmá la descarga';await dl.save({filename:`${plano(ex.n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'dibujo'}${e.f=='hoja'?'-hoja':e.f=='huesos'?'-huesos':''}-${e.w}x${e.h}.${f[3]}`,data:d})}
  catch(x){fin={declined:'Descarga cancelada.',rate_limited:'Hay otra descarga abierta. Esperá un momento y probá de nuevo.',host_unavailable:'Esta app no puede guardar archivos. Abrí el taller en el navegador del celular o en la compu.',too_large:'El archivo es demasiado grande. Probá con un tamaño menor.'}[x?.code]||'No se pudo descargar. Probá con otro formato o un tamaño menor.'}
  exporta=false;cierra.forEach(x=>x.disabled=false);b.textContent='Descargar';if(fin){nota();$('xNota').textContent=fin;$('xNota').classList.add('mal')}else{$('exp').close();say('Listo, archivo descargado.')}});
 const directo={save:async({filename,data})=>{const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
@@ -1295,6 +1295,67 @@ $('aniL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(c!=null){const j=+c;l.splice(j+1,0,{...l[j],nm:libreA(l[j].nm)});usaAn(l,j+1);return verAnis()}
  if(r!=null){$('aniD').close();return pideNombre('Cambiar el nombre','Guardar',l[+r].nm,async n=>{hCambia({...rig,as:anis().map((q,j)=>j==r?{...q,nm:n.slice(0,40)}:q),ac:aniA()})})}
  if(x!=null&&l.length>1){const j=+x,n=l[j].nm;l.splice(j,1);if(j==a)usaAn(l,min(j,l.length-1));else{const q=j<a?a-1:a;hCambia({...rig,as:l.map((z,i)=>i==q?{nm:z.nm}:z),ac:q})}verAnis();say(`Borré ${n}. Podés deshacer.`)}});
+
+/* ---------- datos de los huesos para videojuegos ---------- */
+const sinNum=(v,q=2)=>{const p=10**q;return round(v*p)/p||0};
+/* saca los cuadros que caen en la recta entre sus vecinos */
+const afloja=(l,tol)=>{const o=[l[0]];for(let i=1;i<l.length-1;i++){const a=o.at(-1),b=l[i+1],u=(l[i][0]-a[0])/(b[0]-a[0]);let ok=true;for(let j=1;ok&&j<a.length;j++)for(const c of l){if(c[0]<=a[0]||c[0]>=b[0])continue;if(abs(mix(a[j],b[j],(c[0]-a[0])/(b[0]-a[0]))-c[j])>tol)ok=false}if(!ok)o.push(l[i])}if(l.length>1)o.push(l.at(-1));return o};
+const armaDatos=async(w,h,paso)=>{const k=min(w/W,h/H),usa=new Set,slug=n=>{const b=plano(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'parte';let s=b,z=2;while(usa.has(s))s=b+'-'+z++;usa.add(s);return s},uNom=new Set(['root']),unico=n=>{let s=n,z=2;while(uNom.has(s))s=n+' '+z++;uNom.add(s);return s};
+ const cs=capas.filter(c=>base(c).v),P2=[],pon=q=>{if(P2.includes(q))return;const p=capas.find(z=>z.h&&z.i===q.h.p);if(p)pon(p);P2.push(q)};capas.filter(q=>q.h&&q.im==null).forEach(pon);const nom=new Map(P2.map(q=>[q.i,unico(q.n)])),cen=P2.find(raizH),img=new Map,fs=[];let bajo=0;
+ for(const c of cs){const b=parte(c,enCapa(c,frames[0],[]),k,new Map);if(!b.c)continue;const q=base(c);img.set(c.i,{s:slug(c.im!=null?q.n+' '+c.n:c.n),c:b.c,x:b.x,y:b.y,w:b.c.width,h:b.c.height});if(c==q)bajo=max(bajo,b.y+b.h)}
+ for(const m of img.values()){m.d=await bytes(await blob(m.c,'image/png'));fs.push(['imagenes/'+m.s+'.png',m.d])}paso(.4);await respiro();
+ /* una sola imagen con todas las partes, más el archivo que dice dónde está cada una */
+ const l=[...img.values()].sort((a,b)=>b.h-a.h),an=2**Math.ceil(Math.log2(max(256,...l.map(m=>m.w+4),Math.sqrt(l.reduce((a,m)=>a+(m.w+4)*(m.h+4),0))*1.1)));let X=2,Y=2,al=0;for(const m of l){if(X+m.w+2>an){X=2;Y+=al+2;al=0}m.ax=X;m.ay=Y;X+=m.w+2;al=max(al,m.h)}const at2=cv(an,Y+al+2),ax=at2.getContext('2d');for(const m of l)ax.drawImage(m.c,m.ax,m.ay);
+ fs.push(['personaje.png',await bytes(await blob(at2,'image/png'))],['personaje.atlas',asc8(`\npersonaje.png\nsize: ${at2.width}, ${at2.height}\nformat: RGBA8888\nfilter: Linear, Linear\nrepeat: none\n`+l.map(m=>`${m.s}\n  rotate: false\n  xy: ${m.ax}, ${m.ay}\n  size: ${m.w}, ${m.h}\n  orig: ${m.w}, ${m.h}\n  offset: 0, 0\n  index: -1\n`).join(''))]);
+ /* reposo: origen en el piso, al centro de la hoja; y hacia arriba y giros al revés del reloj, como en Spine */
+ const ang=q=>Math.atan2(q.h.b-q.h.y,q.h.a-q.h.x),gr=v=>sinNum(-norA(v)/GRAD),gira=(dx,dy,a)=>[dx*cos(a)+dy*sin(a),-dx*sin(a)+dy*cos(a)],pad=q=>capas.find(z=>z.h&&z.i===q.h.p),ord=cs.filter(c=>c.im==null&&imagenes(c).some(z=>img.has(z.i)));
+ const bones=[{name:'root'},...P2.map(q=>{const p=pad(q),[x,y]=p?gira(q.h.x-p.h.x,q.h.y-p.h.y,ang(p)):[q.h.x-W/2,q.h.y-bajo];return{name:nom.get(q.i),parent:p?nom.get(p.i):'root',length:sinNum(hypot(q.h.a-q.h.x,q.h.b-q.h.y)*k),x:sinNum(x*k),y:sinNum(-y*k),rotation:gr(ang(q)-(p?ang(p):0))}})];
+ /* lo que se estira va en un hueso aparte, sin hijos, para que no deforme a las partes que cuelgan */
+ const estira=new Map;for(const q of P2)if(juntaAn().some(a=>a.k.some(z=>z.s?.[q.i]?.some(v=>v!=1)))){const n=unico(nom.get(q.i)+' estira');estira.set(q.i,n);bones.push({name:n,parent:nom.get(q.i)})}
+ const sNom=new Map(ord.map(c=>[c.i,c.h?nom.get(c.i):unico(c.n)])),slots=ord.map(c=>({name:sNom.get(c.i),bone:c.h?estira.get(c.i)||nom.get(c.i):cen?nom.get(cen.i):'root',...(img.has(c.i)?{attachment:img.get(c.i).s}:{})}));
+ const att={};for(const c of ord){const q=c.h?c:cen,o=att[sNom.get(c.i)]={};for(const z of imagenes(c)){const m=img.get(z.i);if(!m)continue;const cx=m.x+m.w/k/2,cy=m.y+m.h/k/2,[x,y]=q?gira(cx-q.h.x,cy-q.h.y,ang(q)):[cx-W/2,cy-bajo];o[m.s]={x:sinNum(x*k),y:sinNum(-y*k),rotation:q?gr(-ang(q)):0,width:m.w,height:m.h}}}
+ const animations={},propias=[],lA=juntaAn(),uA=new Set;for(const[j,a]of lA.entries()){let nm=a.nm,z=2;while(uA.has(nm))nm=a.nm+' '+z++;uA.add(nm);const v=a.fps||12,pos=R(a.n,f=>fija(capas,poseEn(a,f)));const T=a.r?[...pos,pos[0]]:pos,t=i=>sinNum(i/v,4),A2={slots:{},bones:{}};
+  for(const q of P2){const o={},g=[];let u=0;T.forEach((p,i)=>{const x=p.a[q.i]||0;u=i?u+norA(x-u):x;g.push([i,-u/GRAD])});const fij=g.every(x=>abs(x[1]-g[0][1])<.005);if(!fij||abs(g[0][1])>.005)o.rotate=(fij?[g[0]]:afloja(g,.05)).map(([i,x])=>({time:t(i),angle:sinNum(x),value:sinNum(x)}));
+   const dos=(c,d,f,tol,de=q.i)=>{const l=T.map((p,i)=>[i,...f(p[c]?.[de]||d)]);const quieta=l.every(x=>abs(x[1]-l[0][1])+abs(x[2]-l[0][2])<1e-4);if(quieta&&(c=='s'&&de==q.i?l[0][1]==1&&l[0][2]==1:!l[0][1]&&!l[0][2]))return;return(quieta?[l[0]]:afloja(l,tol)).map(([i,x,y])=>({time:t(i),x:sinNum(x,3),y:sinNum(y,3)}))};
+   if(!pad(q)){const l=dos('t',[0,0],([x,y])=>[x*k||0,-y*k||0],.05);if(l)o.translate=l}else if(estira.has(pad(q).i)){const p=pad(q),[e,n]=gira(q.h.x-p.h.x,q.h.y-p.h.y,ang(p)),l=dos('s',[1,1],([x,y])=>[e*(x-1)*k||0,-n*(y-1)*k||0],.05,p.i);if(l)o.translate=l}if(estira.has(q.i)){const e=dos('s',[1,1],x=>x,.002);if(e)A2.bones[estira.get(q.i)]={scale:e}}if(Object.keys(o).length)A2.bones[nom.get(q.i)]=o}
+  for(const c of ord){const l=[];T.forEach((p,i)=>{const n=img.get(p.v[c.i]??c.i)?.s??null;if(!l.length||l.at(-1).name!==n)l.push({time:Math.floor(i/v*1e4)/1e4,name:n})});if(l.length>1||l[0].name!==(img.get(c.i)?.s??null))A2.slots[sNom.get(c.i)]={attachment:l}}
+  if(!Object.keys(A2.slots).length)delete A2.slots;
+  /* si la animación termina quieta, una clave repetida al final conserva la duración */
+  if(P2.length){const b=nom.get(P2[0].i),o=A2.bones[b]||={},r=o.rotate||=[{time:0,angle:0,value:0}],f=t(T.length-1);if(r.at(-1).time<f)r.push({...r.at(-1),time:f})}
+  animations[nm]=A2;
+  propias.push({nombre:nm,cuadros:a.n,porSegundo:v,repite:!!a.r,poses:pos.map(p=>{const m=mundo0(capas,p),o={};for(const q of P2){const[x,y]=apM(m[q.i],q.h.x,q.h.y);o[nom.get(q.i)]=[sinNum(x*k),sinNum(y*k),sinNum(Math.atan2(m[q.i][1],m[q.i][0])/GRAD),...(p.s[q.i]||[1,1]).map(z=>sinNum(z,3)),img.get(p.v[q.i]??q.i)?.s??null]}return o})});paso(.4+.6*(j+1)/lA.length);await respiro()}
+ const hj={formato:'taller-de-dibujo-huesos',version:1,hoja:{ancho:round(W*k),alto:round(H*k)},partes:P2.map(q=>({nombre:nom.get(q.i),cuelgaDe:pad(q)?nom.get(pad(q).i):null,orden:capas.filter(z=>z.im==null).indexOf(q),articulacion:[q.h.x,q.h.y].map(v=>sinNum(v*k)),punta:[q.h.a,q.h.b].map(v=>sinNum(v*k)),imagenes:imagenes(q).filter(z=>img.has(z.i)).map(z=>{const m=img.get(z.i);return{nombre:m.s,archivo:'imagenes/'+m.s+'.png',x:sinNum(m.x*k),y:sinNum(m.y*k),ancho:m.w,alto:m.h}})})),columnas:['x','y','giro','largo','ancho','imagen'],animaciones:propias};
+ const sp={skeleton:{hash:' ',spine:'4.2.0',x:0,y:0,width:round(W*k),height:round(H*k),images:'./imagenes/',fps:lA[0].fps||12},bones,slots,skins:[{name:'default',attachments:att}],animations};
+ fs.push(['personaje-spine.json',asc8(JSON.stringify(sp))],['personaje.json',asc8(JSON.stringify(hj))],['LEEME.txt',asc8(LEEME)]);return zip(fs)};
+const asc8=t=>new TextEncoder().encode(t);
+const LEEME=`Datos de huesos hechos con el Taller de dibujo y animación
+
+QUÉ HAY ADENTRO
+imagenes/             Cada parte y cada imagen alternativa, en PNG con fondo transparente.
+personaje.png         Todas las partes juntas en una sola imagen.
+personaje.atlas       Dónde está cada parte dentro de personaje.png.
+personaje-spine.json  Huesos y animaciones con el formato de Spine.
+personaje.json        Los mismos datos, simples de leer desde tu propio código.
+
+CON SPINE O UN MOTOR COMPATIBLE
+En el editor de Spine: Import Data, y elegí personaje-spine.json.
+En un motor con el complemento de Spine 4.2: cargá personaje-spine.json, personaje.atlas y personaje.png.
+Para usar Spine en un juego publicado hace falta su licencia. Mirá las condiciones en esotericsoftware.com.
+
+CON TU PROPIO CÓDIGO (personaje.json)
+Las medidas están en píxeles. X crece a la derecha e Y crece para abajo.
+partes: articulacion es el punto donde gira, y punta es el otro extremo del hueso.
+  imagenes dice dónde va la esquina de arriba a la izquierda de cada PNG en la pose original.
+  orden dice qué se dibuja primero: las de número más alto tapan a las demás.
+animaciones: poses tiene un elemento por cuadro. Para cada parte trae, en este orden:
+  x, y    dónde queda la articulación
+  giro    grados en la hoja, a favor del reloj, desde la pose original
+  largo   estiramiento a lo largo del hueso (1 es normal)
+  ancho   estiramiento a lo ancho (1 es normal)
+  imagen  cuál PNG se ve, o null si no se ve ninguno
+Para dibujar una parte: movete a x, y, girá, estirá a lo largo del hueso y dibujá el PNG
+corrido por (x de la imagen - x de la articulación, y de la imagen - y de la articulación).
+`;
 
 /* ---------- zoom: la hoja se agranda en pantalla, el dibujo y las descargas no cambian ---------- */
 const Z={k:1,x:0,y:0},hold=$('hold');let lupa=false,zPan=null,zPin=null,zRaf=0;const zDed=new Map;
